@@ -1,0 +1,172 @@
+\section{Evaluation Metrics}
+This section describes the metrics for each stage of a Bengali-to-English speech-to-speech system: recognition, translation, quality of the English speech, and preservation of delivery. A single end-to-end score cannot separate these stages, so each has its own metrics.
+
+\subsection{Speech Recognition}
+\begin{itemize}
+  \item \textbf{Word error rate (WER):} This standard measure counts substitutions, insertions and deletions against a reference transcript, and it is the recognition metric of the \href{https://arxiv.org/abs/2308.11596}{SeamlessM4T evaluation}~\cite{seamlessm4t2023}, with Whisper-style text normalisation. The normalisation must be identical for every system, because differences in punctuation or script otherwise change the score.
+  \[
+    \mathrm{WER} = \frac{S + D + I}{N}.
+  \]
+  where
+  \begin{params}
+    \item[$S$] number of substituted words,
+    \item[$D$] number of deleted words,
+    \item[$I$] number of inserted words (because insertions are counted, WER can exceed 1),
+    \item[$N$] number of words in the reference.
+  \end{params}
+  \item \textbf{Character error rate (CER):} This measure applies the same formula to characters instead of words, so that a wrong suffix or a spelling variant costs one character edit and not a whole word error, which makes it less sensitive than WER to the inflected and compounded word forms of Bengali.
+  \[
+    \mathrm{CER} = \frac{S_{c} + D_{c} + I_{c}}{N_{c}}.
+  \]
+  where
+  \begin{params}
+    \item[$S_{c}$] number of substituted characters,
+    \item[$D_{c}$] number of deleted characters,
+    \item[$I_{c}$] number of inserted characters,
+    \item[$N_{c}$] number of characters in the reference.
+  \end{params}
+  Vowel signs and conjunct-forming marks of the Bengali script are separate Unicode characters, so \textbf{the counts depend on the Unicode normalisation}, which must be identical for every system.
+  \item \textbf{Code-mixed words:} A single WER can hide failures where the language changes, and an English word written in Latin letters by one system and in Bengali letters by another is counted as an error although both may be acceptable. \href{https://arxiv.org/abs/2211.16319}{Hamed et al.}~\cite{hamed2022codeswitchmetrics} compared metrics for code-switched recognition with human judgments and found the highest correlation after transliterating the text into a single script and normalising it. An error rate on the English words inside Bengali speech, computed after such a transliteration, is therefore a suitable complement to the overall WER. It uses the same formula, with the counts restricted to the English words of the reference:
+  \[
+    \mathrm{WER}_{\mathrm{EN}} = \frac{S_{\mathrm{EN}} + D_{\mathrm{EN}} + I_{\mathrm{EN}}}{N_{\mathrm{EN}}}.
+  \]
+  where
+  \begin{params}
+    \item[$S_{\mathrm{EN}}$] number of substituted English words,
+    \item[$D_{\mathrm{EN}}$] number of deleted English words,
+    \item[$I_{\mathrm{EN}}$] number of inserted English words,
+    \item[$N_{\mathrm{EN}}$] number of English words in the reference.
+  \end{params}
+\end{itemize}
+
+\subsection{Text Translation}
+\begin{itemize}
+  \item \textbf{BLEU and chrF++:} BLEU compares word n-grams with a reference, and chrF++ compares character and word n-grams. Both are used in the \href{https://arxiv.org/abs/2308.11596}{SeamlessM4T evaluation} for speech-to-text translation, with SacreBLEU and a fixed signature so that scores are comparable. BLEU combines the modified $n$-gram precisions $p_n$ with a brevity penalty:
+  \[
+    \mathrm{BLEU} = \mathrm{BP}\cdot\exp\!\Big(\tfrac{1}{4}\sum_{n=1}^{4}\log p_n\Big),
+    \qquad
+    \mathrm{BP} = \begin{cases} 1 & c > r,\\ e^{\,1 - r/c} & c \le r. \end{cases}
+  \]
+  where
+  \begin{params}
+    \item[$p_n$] modified $n$-gram precision for $n = 1,\dots,4$,
+    \item[$\mathrm{BP}$] brevity penalty,
+    \item[$c$] length of the output,
+    \item[$r$] length of the reference.
+  \end{params}
+  chrF is the F-score of character $n$-gram precision and recall, with recall weighted more strongly, and chrF++ adds word $n$-grams:
+  \[
+    \mathrm{chrF}_\beta = (1+\beta^2)\,\frac{\mathrm{chrP}\cdot\mathrm{chrR}}{\beta^2\,\mathrm{chrP} + \mathrm{chrR}}.
+  \]
+  where
+  \begin{params}
+    \item[$\mathrm{chrP}$] character $n$-gram precision,
+    \item[$\mathrm{chrR}$] character $n$-gram recall,
+    \item[$\beta$] weight of recall relative to precision ($\beta = 2$).
+  \end{params}
+
+  \textbf{Both metrics depend strongly on the reference translation}, and a single reference penalises valid paraphrases.
+
+  \item \textbf{Learned metrics:} These metrics score a translation with a pretrained multilingual model fitted to human ratings, and the papers below report a higher correlation with human judgement than n-gram overlap. \href{https://aclanthology.org/2020.emnlp-main.213}{COMET}~\cite{rei2020comet} encodes the source, the hypothesis and the reference with a cross-lingual encoder and regresses a quality score from their combined sentence embeddings:
+  \[
+    \hat{q} = f\big([\mathbf{h};\,\mathbf{r};\,\mathbf{h}\odot\mathbf{s};\,\mathbf{h}\odot\mathbf{r};\,|\mathbf{h}-\mathbf{s}|;\,|\mathbf{h}-\mathbf{r}|]\big).
+  \]
+  where
+  \begin{params}
+    \item[$\mathbf{h}$] sentence embedding of the hypothesis,
+    \item[$\mathbf{s}$] sentence embedding of the source,
+    \item[$\mathbf{r}$] sentence embedding of the reference,
+    \item[$f$] feed-forward regressor trained to minimise the mean squared error against human scores.
+  \end{params}
+  \href{https://aclanthology.org/2022.wmt-1.60}{CometKiwi}~\cite{rei2022cometkiwi} builds on COMET for quality estimation, which \textbf{needs no reference translation}. \href{https://aclanthology.org/2023.wmt-1.63}{MetricX-23}~\cite{juraska2023metricx} is a regression metric built on the mT5 encoder-decoder model and trained on direct assessment and MQM ratings, with a reference-based and a reference-free version. \href{https://arxiv.org/abs/1904.09675}{BERTScore}~\cite{zhang2020bertscore} is not trained on human ratings and instead matches the contextual token embeddings of the reference and the output greedily by cosine similarity:
+  \[
+    R = \frac{1}{|x|}\sum_{x_i\in x}\max_{\hat{x}_j\in\hat{x}} x_i^{\top}\hat{x}_j, \qquad
+    P = \frac{1}{|\hat{x}|}\sum_{\hat{x}_j\in\hat{x}}\max_{x_i\in x} x_i^{\top}\hat{x}_j, \qquad
+    F_{\mathrm{BERT}} = \frac{2PR}{P + R}.
+  \]
+  where
+  \begin{params}
+    \item[$x$] reference tokens, with normalised contextual embeddings $x_i$,
+    \item[$\hat{x}$] output tokens, with normalised contextual embeddings $\hat{x}_j$.
+  \end{params}
+  The original paper uses a multilingual BERT model for languages other than English and Chinese. These metrics were fitted to ratings of a limited set of language pairs, and \textbf{their agreement with human judgement for Bengali-English has not been established}.
+
+  \item \textbf{Manual reading:} Reading a sample of outputs remains necessary because references and metrics are imperfect, in particular for errors propagated from the recogniser.
+\end{itemize}
+
+\subsection{Speech Output}
+\begin{itemize}
+  \item \textbf{ASR-BLEU:} The generated English speech is transcribed by a recogniser, and BLEU is computed on the transcript; the \href{https://arxiv.org/abs/2308.11596}{SeamlessM4T evaluation} uses Whisper-Medium with normalised transcriptions:
+  \[
+    \text{ASR-BLEU} = \mathrm{BLEU}\big(\mathrm{ASR}(y),\, t\big).
+  \]
+  where
+  \begin{params}
+    \item[$y$] generated output speech,
+    \item[$\mathrm{ASR}(\cdot)$] transcript produced by the recogniser,
+    \item[$t$] reference text.
+  \end{params}
+  ASR-BLEU \textbf{mixes translation errors with recognition errors} of the English recogniser and is blind to prosody, but it remains the common basis for comparing speech-to-speech systems.
+  \item \textbf{Text-free similarity:} \href{https://arxiv.org/abs/2212.08486}{BLASER} and its successor \href{https://aclanthology.org/2024.findings-emnlp.943/}{BLASER 2.0}~\cite{chen2023blaser,dale2024blaser2} compare source and output speech in a shared embedding space without a transcript, which avoids recogniser errors, and the BLASER paper reports a higher correlation with human judgment than ASR-based alternatives. BLASER 2.0 also offers a reference-free variant.
+  \item \textbf{Naturalness and voice:} Naturalness can be predicted with \href{https://arxiv.org/abs/2204.02152}{UTMOS}~\cite{saeki2022utmos}, and voice similarity is the cosine similarity of the speaker embeddings of the source and the output, as in the \href{https://arxiv.org/abs/2606.03241}{COMPASS benchmark}~\cite{koudounas2026compass}:
+  \[
+    \mathrm{SIM} = \frac{\mathbf{e}_x \cdot \mathbf{e}_y}{\lVert \mathbf{e}_x \rVert\,\lVert \mathbf{e}_y \rVert}.
+  \]
+  where
+  \begin{params}
+    \item[$\mathbf{e}_x$] speaker embedding of the source speech,
+    \item[$\mathbf{e}_y$] speaker embedding of the output speech.
+  \end{params}
+ That benchmark also reports that predicted naturalness scores \textbf{correlate poorly with listener preference for expressive speech}, so they indicate clean audio rather than good delivery.
+  \item \textbf{Mean opinion score (MOS):} Human listeners rate each utterance on a five-point scale, and the ratings are averaged over all listeners and utterances:
+  \[
+    \mathrm{MOS} = \frac{1}{L\,U}\sum_{l=1}^{L}\sum_{u=1}^{U} r_{lu}, \qquad r_{lu}\in\{1,\dots,5\}.
+  \]
+  where
+  \begin{params}
+    \item[$r_{lu}$] rating of listener $l$ for utterance $u$,
+    \item[$L$] number of listeners,
+    \item[$U$] number of utterances.
+  \end{params}
+  It can be collected for naturalness, overall quality or conveyance of meaning, and an \href{https://arxiv.org/abs/2005.08138}{open-source implementation of ITU-T Recommendation P.808}~\cite{naderi2020p808} compared crowdsourced MOS with laboratory MOS and reported high validity and reproducibility. However, \textbf{scores from different studies are not comparable}, because they depend on the listeners, the instructions and the other systems in the test. \href{https://www.isca-archive.org/interspeech_2023/camp23_interspeech.html}{Camp et al.}~\cite{camp2023mosvsab} found that pairwise AB preference tests compare text-to-speech systems more reliably than MOS and that the standard errors of both are underestimated when the dependence between ratings of the same listener is ignored. A MOS should therefore be reported with the rating criterion, the number of listeners and a confidence interval that accounts for this dependence.
+\end{itemize}
+
+\subsection{Delivery}
+The preservation of pauses, fillers and emphasis is the central concern, and \textbf{no single established metric covering all three for Bengali was identified}. The measurements below combine ideas from the literature with the tools described in the Models section.
+\begin{itemize}
+  \item \textbf{Pauses:} Words can be located with the MMS aligner and the gaps between them checked with the speech activity detection of pyannote.audio, so that the pauses of the source and the output can be compared in number, position and duration relative to the speaker. Speech rate and pauses are treated as explicit aspects of prosody in the \href{https://arxiv.org/abs/2312.05187}{Seamless evaluation of expressivity}~\cite{seamless2023}.
+  \item \textbf{Fillers:} Fillers such as ``uh'' or {\bengalifont"মানে"} are located in the source and in the output, and their preservation is scored in the same way as emphasis. The disfluency tags of the \href{https://huggingface.co/datasets/ai4bharat/IndicVoices}{IndicVoices}~\cite{javed2024indicvoices} transcription can serve as the source-side reference. A source filler counts as preserved when the output contains a filler in the corresponding region:
+  \[
+    P_{f} = \frac{TP_{f}}{TP_{f} + FP_{f}}, \qquad R_{f} = \frac{TP_{f}}{TP_{f} + FN_{f}}, \qquad F_{1,f} = \frac{2P_{f}R_{f}}{P_{f} + R_{f}}.
+  \]
+  where
+  \begin{params}
+    \item[$TP_{f}$] source fillers with a filler in the corresponding output region,
+    \item[$FP_{f}$] output fillers without a source counterpart,
+    \item[$FN_{f}$] source fillers without a filler in the output.
+  \end{params}
+  \textbf{No established metric for fillers was identified}, and this definition parallels the emphasis measure without having been validated. It also requires a way to detect fillers in the output speech, because recognisers do not necessarily transcribe them, and a rule for which English filler corresponds to a Bengali one.
+  \item \textbf{Rhythm and rate:} The correlation between the speech rates of the source and the output over segments serves as a measure of rhythm, as in the \href{https://arxiv.org/abs/2606.03241}{COMPASS benchmark}, which correlates speech rates over characters, syllables and words. The measure is the Spearman correlation:
+  \[
+    \rho = 1 - \frac{6\sum_{i=1}^{m} d_i^{2}}{m\,(m^{2}-1)}, \qquad d_i = \mathrm{rk}(a_i) - \mathrm{rk}(b_i),
+  \]
+  where
+  \begin{params}
+    \item[$m$] number of segments,
+    \item[$a_i$, $b_i$] speech rates of the source and the output in segment $i$,
+    \item[$\mathrm{rk}(\cdot)$] rank among the segments,
+    \item[$d_i$] rank difference in segment $i$.
+  \end{params}
+  \item \textbf{Emphasis:} A word counts as emphasised when its pitch or loudness deviates from the baseline of the speaker. Precision, recall and F1 for the transfer of emphasis follow \href{https://arxiv.org/abs/2312.14069}{EmphAssess}~\cite{deseyssel2024emphassess}:
+  \[
+    P = \frac{TP}{TP + FP}, \qquad R = \frac{TP}{TP + FN}, \qquad F_1 = \frac{2PR}{P + R}.
+  \]
+  where
+  \begin{params}
+    \item[$TP$] emphasised source words whose translations are also emphasised,
+    \item[$FP$] output words that are emphasised without an emphasised source counterpart,
+    \item[$FN$] emphasised source words whose translations are not emphasised.
+  \end{params}
+ That benchmark was built for English-English and English-Spanish models, so \textbf{its pipeline would have to be adapted and not reused as it is}.
+  \item \textbf{Prosodic similarity:} Learned prosody measures such as AutoPCP, F0 similarity and energy similarity are used in the COMPASS benchmark. Their \textbf{validity for Bengali has not been established}.
+\end{itemize}

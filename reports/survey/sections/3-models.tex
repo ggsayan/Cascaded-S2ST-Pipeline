@@ -1,0 +1,464 @@
+\section{Models}
+Bengali-to-English speech translation systems can be grouped into four families by how much of the pipeline passes through text, as sketched in Figure~\ref{fig:architectures}. The diagrams show the general structure of each family and not any single model. The cascade in Figure~\ref{fig:architectures}(a) is the most familiar: speech recognition, text translation and speech synthesis are separate models, and every arrow between them is a text interface. Whatever the text does not carry, such as pauses, fillers and emphasis, cannot cross that interface.
+
+The remaining families reduce or remove this dependence on text. In the two-pass direct design of Figure~\ref{fig:architectures}(b), a speech encoder feeds a text decoder and discrete units are predicted only after the text, so text remains an internal stage. Only the units-only design in Figure~\ref{fig:architectures}(c) and the speech language model in Figure~\ref{fig:architectures}(d) carry speech tokens from input to output. The subsections below describe the models of each kind, starting with the components of the cascade.
+
+\begin{figure}[H]
+\centering
+\small
+\tikzset{
+  blk/.style={draw, rounded corners=2pt, minimum height=0.8cm, minimum width=1.7cm, align=center, inner sep=3pt},
+  io/.style={blk, fill=black!8},
+  txt/.style={blk, fill=blue!10},
+  spc/.style={blk, fill=orange!14},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lbl/.style={font=\footnotesize\bfseries, anchor=east, text width=2.6cm, align=right},
+  ex/.style={font=\scriptsize\itshape, anchor=north west, text width=12.2cm, align=left, inner sep=0pt}
+}
+\begin{tikzpicture}[node distance=0.45cm]
+% (a) cascade
+\node[lbl] (la) at (0,0) {(a) Cascade};
+\node[io, right=0.3cm of la] (a1) {Bengali\\speech};
+\node[txt, right=of a1] (a2) {Speech\\recognition};
+\node[txt, right=of a2] (a3) {Text\\translation};
+\node[txt, right=of a3] (a4) {Text-to-\\speech};
+\node[io, right=of a4] (a5) {English\\speech};
+\foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+\node[ex] at ([yshift=-0.2cm]a1.south west) {Models: Indic-Transcribe or Whisper (recognition); IndicTrans2, Indic-Translate or Sarvam-Translate (translation); Higgs TTS~3, Indic-Speak or Indic Parler-TTS (synthesis)};
+% (b) two-pass direct
+\node[lbl] (lb) at (0,-2.8) {(b) Two-pass direct (text, then units)};
+\node[io, right=0.3cm of lb] (b1) {Bengali\\speech};
+\node[spc, right=of b1] (b2) {Speech\\encoder};
+\node[txt, right=of b2] (b3) {Text\\decoder};
+\node[spc, right=of b3] (b4) {Unit\\decoder};
+\node[spc, right=of b4] (b5) {Vocoder};
+\node[io, right=of b5] (b6) {English\\speech};
+\foreach \i/\j in {b1/b2,b2/b3,b3/b4,b4/b5,b5/b6} \draw[arr] (\i) -- (\j);
+\node[ex] at ([yshift=-0.2cm]b1.south west) {Models: UnitY~\cite{inaguma2023unity}, SeamlessM4T v2~\cite{seamlessm4t2023}, Seamless~\cite{seamless2023}};
+% (c) units only
+\node[lbl] (lc) at (0,-5.6) {(c) Units only};
+\node[io, right=0.3cm of lc] (c1) {Bengali\\speech};
+\node[spc, right=of c1] (c2) {Speech\\encoder};
+\node[spc, right=of c2] (c3) {Unit\\translation};
+\node[spc, right=of c3] (c4) {Vocoder};
+\node[io, right=of c4] (c5) {English\\speech};
+\foreach \i/\j in {c1/c2,c2/c3,c3/c4,c4/c5} \draw[arr] (\i) -- (\j);
+\node[ex] at ([yshift=-0.2cm]c1.south west) {Models: the discrete-unit model of Lee et al.~\cite{lee2022discrete}};
+% (d) speech language model
+\node[lbl] (ld) at (0,-8.4) {(d) Speech language model};
+\node[io, right=0.3cm of ld] (d1) {Bengali\\speech};
+\node[spc, right=of d1] (d2) {Audio\\tokeniser};
+\node[txt, right=of d2] (d3) {Language\\model};
+\node[spc, right=of d3] (d4) {Codec\\decoder};
+\node[io, right=of d4] (d5) {English\\speech};
+\foreach \i/\j in {d1/d2,d2/d3,d3/d4,d4/d5} \draw[arr] (\i) -- (\j);
+\node[ex] at ([yshift=-0.2cm]d1.south west) {Models: AudioPaLM~\cite{rubenstein2023audiopalm}, Qwen3.5-Omni~\cite{qwen2026qwen35omni}};
+\end{tikzpicture}
+\caption{General structure of the four families of Bengali-to-English systems. Grey blocks are the input and output, blue blocks work on text or on a language model that can also produce text, and orange blocks work on speech features or discrete speech units. The models named below each diagram follow that structure. Translatotron~2~\cite{jia2022translatotron2} and~3~\cite{nachmani2023translatotron3} predict the output sound directly and are not shown.}
+\label{fig:architectures}
+\end{figure}
+
+\subsection{Speech Recognition}
+The recognition step of a cascade converts Bengali speech into Bengali text, and its errors are passed on to translation and synthesis.
+\tikzset{
+  blk/.style={draw, rounded corners=2pt, minimum height=0.8cm, minimum width=1.9cm, align=center, inner sep=3pt},
+  io/.style={blk, fill=black!8},
+  txt/.style={blk, fill=blue!10},
+  spc/.style={blk, fill=orange!14},
+  tok/.style={blk, fill=green!10, dashed},
+  arr/.style={-{Stealth[length=2mm]}, thick}
+}
+\begin{itemize}
+  \item \textbf{Indic-Transcribe} (Bodhan AI with AI4Bharat, 2026): This family has two variants, \href{https://huggingface.co/bodhan-ai/indic-transcribe-core}{Core} and \href{https://huggingface.co/bodhan-ai/indic-transcribe-flex}{Flex}, both with \textbf{1.2 billion parameters}, derived from NVIDIA Canary~\cite{bodhan2026indictranscribe} and trained on \textbf{about 1.3 million hours} of audio. They cover the 22 scheduled Indian languages, including Bengali, and English. Flex additionally offers mixed-script output, in which English words stay in Latin letters, and is therefore the variant relevant to code-mixed speech. An included utility \textbf{splits longer recordings into segments of at most 30 seconds}.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (b1) {Bengali speech\\(16 kHz, mono,\\up to 45 s)};
+  \node[spc, right=of b1] (b2) {FastConformer\\encoder\\(32 layers)};
+  \node[txt, right=of b2] (b3) {Transformer\\decoder\\(24 layers)};
+  \node[io, right=of b3] (b4) {Transcript};
+  \node[tok, above=0.7cm of b3] (bt) {Language and\\mode tokens};
+  \foreach \i/\j in {b1/b2,b2/b3,b3/b4} \draw[arr] (\i) -- (\j);
+  \draw[arr] (bt) -- (b3);
+  \end{tikzpicture}
+  \caption{Structure of Indic-Transcribe.}
+  \label{fig:asr-indic-transcribe}
+  \end{figure}
+
+  \item \textbf{Fine-tuned Bengali Whisper} (Mozilla.ai, 2025): \href{https://arxiv.org/abs/2212.04356}{Whisper}~\cite{radford2022whisper} is a multilingual recogniser trained on \textbf{680,000 hours} of weakly supervised web audio that \textbf{performs poorly on Bengali} without adaptation. The \href{https://huggingface.co/mozilla-ai/whisper-large-v3-bn}{Mozilla.ai fine-tune of Whisper large-v3}~\cite{mozillaai2025whisperbn} was trained on \textbf{21,409 Bengali clips} from Common Voice. Because its training and evaluation clips both come from Common Voice, the reported improvement describes read speech and \textbf{probably overstates the performance on spontaneous or code-mixed speech}.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali speech\\(30-second window)};
+  \node[spc, right=of a1] (a2) {Log-Mel\\spectrogram};
+  \node[spc, right=of a2] (a3) {Transformer\\encoder};
+  \node[txt, right=of a3] (a4) {Transformer\\decoder};
+  \node[io, right=of a4] (a5) {Transcript};
+  \node[tok, above=0.7cm of a4] (at) {Task and\\language tokens};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a4);
+  \end{tikzpicture}
+  \caption{Structure of Whisper, which is unchanged by fine-tuning on Bengali.}
+  \label{fig:asr-whisper}
+  \end{figure}
+
+  \item \textbf{\href{https://huggingface.co/facebook/seamless-m4t-v2-large}{SeamlessM4T v2} in recognition mode} (Meta, 2023): This model~\cite{seamlessm4t2023}, described under Direct Speech Translation, can return a transcript in the language of the input when speech output is switched off. Its recognition quality for Bengali is \textbf{not reported separately in the paper}.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (c1) {Bengali\\speech};
+  \node[spc, right=of c1] (c2) {w2v-BERT 2.0\\speech encoder};
+  \node[spc, right=of c2] (c3) {Length\\adaptor};
+  \node[txt, right=of c3] (c4) {Text\\decoder};
+  \node[io, right=of c4] (c5) {Transcript};
+  \node[tok, above=0.7cm of c4] (ct) {Target language =\\Bengali};
+  \foreach \i/\j in {c1/c2,c2/c3,c3/c4,c4/c5} \draw[arr] (\i) -- (\j);
+  \draw[arr] (ct) -- (c4);
+  \end{tikzpicture}
+  \caption{Structure of SeamlessM4T v2 in recognition mode. The text-to-unit module and the vocoder of the full model are not used.}
+  \label{fig:asr-seamless}
+  \end{figure}
+\end{itemize}
+
+\subsection{Text Translation}
+The translation step of a cascade converts the Bengali transcript into English text and receives recogniser output that may contain errors and code-mixed words.
+\begin{itemize}
+  \item \textbf{\href{https://huggingface.co/bodhan-ai/indic-translate}{Indic-Translate}} (Bodhan AI, 2026): This translation-focused fine-tune translates in both directions between English and the 22 scheduled languages~\cite{bodhan2026indictranslate}. It additionally supports romanised text, transliteration and code-mixed translation, in which English and Indian-language words occur within one sentence. The developers state that \textbf{quality varies between languages}.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali text\\(up to 32,768\\tokens)};
+  \node[tok, right=of a1] (a2) {Prompt: translate\\into English};
+  \node[txt, right=of a2] (a3) {Gemma 4 E4B\\decoder-only\\Transformer};
+  \node[io, right=of a3] (a4) {English\\text};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of Indic-Translate. The source language is detected by the model.}
+  \label{fig:mt-indic-translate}
+  \end{figure}
+
+  \item \textbf{\href{https://huggingface.co/sarvamai/sarvam-translate}{Sarvam-Translate}} (Sarvam AI with AI4Bharat, 2025): This fine-tune supports translation between English and the 22 scheduled languages~\cite{sarvam2025translate} and is designed for document-level translation. Translation between two Indian languages \textbf{has to be performed through English}.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali text\\(up to 8,000\\tokens)};
+  \node[tok, right=of a1] (a2) {System prompt:\\target language};
+  \node[txt, right=of a2] (a3) {Gemma 3 4B\\decoder-only\\Transformer};
+  \node[io, right=of a3] (a4) {English\\text};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of Sarvam-Translate.}
+  \label{fig:mt-sarvam}
+  \end{figure}
+
+  \item \textbf{\href{https://github.com/AI4Bharat/IndicTrans2}{IndicTrans2}} (AI4Bharat, 2023): This is the first open model that supports translation between English and \textbf{all 22 scheduled Indian languages}, including Bengali, and it was trained on the BPCC corpus~\cite{gala2023indictrans2}. It is available as a base model of \textbf{about 1 billion parameters} and as distilled models of \textbf{200 to 320 million parameters}, with separate checkpoints for each direction. The original models \textbf{translate single sentences}, whereas later variants accept sequences of \textbf{up to 2,048 tokens}. It also produced the English side of IndicST.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali\\text};
+  \node[spc, right=of a1] (a2) {Transformer\\encoder};
+  \node[txt, right=of a2] (a3) {Transformer\\decoder};
+  \node[io, right=of a3] (a4) {English\\text};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of IndicTrans2, shown for the checkpoint from Indian languages into English.}
+  \label{fig:mt-indictrans2}
+  \end{figure}
+\end{itemize}
+
+\subsection{Text-to-Speech}
+The synthesis step of a cascade reads the English translation aloud. The relevant properties are voice cloning and control over emotion, pauses and prosody, and Bengali support is noted because it determines whether a model can also synthesise Bengali speech.
+\begin{itemize}
+  \item \textbf{\href{https://huggingface.co/bodhan-ai/indic-speak}{Indic-Speak}} (Bodhan AI with AI4Bharat, 2026): This model has \textbf{about 3.78 billion parameters}, is built on Llama-3.2-3B, and covers \textbf{22 Indian languages and English}~\cite{bodhan2026indicspeak}. Bengali is in its \textbf{production tier} with \textbf{two speakers}, and the model accepts code-mixed text. The voices come from a library of \textbf{95 speakers}, and \textbf{voice cloning is not supported}. Emotion labels and free-text style descriptions are accepted, but the developers describe this \textbf{style control as preview quality}.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.5cm]
+  \node[io] (a1) {Text};
+  \node[txt, right=of a1] (a2) {Llama-3.2-3B\\decoder-only\\Transformer};
+  \node[spc, right=of a2] (a3) {SNAC codes};
+  \node[spc, right=of a3] (a4) {Vocos\\decoder};
+  \node[io, right=of a4] (a5) {Speech\\(24 kHz)};
+  \node[tok, above=0.7cm of a2] (at) {Speaker name and\\style (emotion label\\or description)};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a2);
+  \end{tikzpicture}
+  \caption{Structure of Indic-Speak. The speaker and style are given as metadata blocks in the prompt, and the SNAC codes are converted to a waveform by a fine-tuned Vocos decoder.}
+  \label{fig:tts-indicspeak}
+  \end{figure}
+
+  \item \textbf{\href{https://huggingface.co/bosonai/higgs-tts-3-4b}{Higgs TTS 3}} (Boson AI, 2026): This model has \textbf{about 4 billion parameters} and supports zero-shot voice cloning~\cite{boson2026higgstts3}. It accepts inline tags for emotions, speaking styles, sound effects, and prosody features such as speed, pitch and pauses, and its documentation \textbf{places Bengali in its highest-quality group of 85 languages}.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.5cm]
+  \node[io] (a1) {English text with\\inline tags\\(21 emotions)};
+  \node[txt, right=of a1] (a2) {Autoregressive\\decoder\\(36 layers)};
+  \node[spc, right=of a2] (a3) {Audio tokens\\(8 codebooks,\\25 frames/s)};
+  \node[spc, right=of a3] (a4) {Tokeniser\\decoder};
+  \node[io, right=of a4] (a5) {Speech\\(24 kHz)};
+  \node[tok, above=0.7cm of a2] (at) {Reference audio\\and transcript};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a2);
+  \end{tikzpicture}
+  \caption{Structure of Higgs TTS 3. The transcript of the reference audio is optional.}
+  \label{fig:tts-higgs}
+  \end{figure}
+
+  \item \textbf{\href{https://huggingface.co/ai4bharat/indic-parler-tts}{Indic Parler-TTS}} (AI4Bharat, 2024): This \textbf{0.9-billion-parameter} extension of Parler-TTS Mini covers \textbf{21 languages}~\cite{ai4bharat2024indicparler}, including Bengali and English. Emotion prompts are documented for ten languages, and \textbf{Bengali is not among them}. The Bengali training data amount to \textbf{about 140 hours}, and the model produced the synthetic English speech of BhasaAnuvaad.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.3cm]
+  \node[io] (a1) {Description of\\the voice (pitch,\\rate, noise)};
+  \node[txt, right=of a1] (a2) {Flan-T5\\encoder};
+  \node[txt, right=of a2] (a3) {Decoder with\\cross-attention};
+  \node[spc, right=of a3] (a4) {Audio codes};
+  \node[spc, right=of a4] (a5) {DAC codec\\decoder};
+  \node[io, right=of a5] (a6) {Speech};
+  \node[tok, above=0.7cm of a3] (at) {Text to\\be spoken};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a5/a6} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a3);
+  \end{tikzpicture}
+  \caption{Structure of Indic Parler-TTS.}
+  \label{fig:tts-parler}
+  \end{figure}
+\end{itemize}
+
+\subsection{Direct Speech Translation}
+Direct models translate Bengali speech with a single model and without exposing an intermediate transcript~\cite{gupta2024directs2st}.
+
+\subsubsection{Speech to English Text}
+\begin{itemize}
+  \item \textbf{\href{https://github.com/openai/whisper}{Whisper} (translation mode)} (OpenAI, 2022): In addition to transcription, Whisper was trained to translate speech into English text~\cite{radford2022whisper}, which gives Bengali-to-English speech-to-text translation from a single model. Checkpoints range from \textbf{39 million parameters (tiny) to 1,550 million (large)}, and \textbf{the faster turbo checkpoint does not translate but returns the original language}. Because the output is text, a separate synthesis model is needed to obtain speech.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali speech\\(30-second window)};
+  \node[spc, right=of a1] (a2) {Log-Mel\\spectrogram};
+  \node[spc, right=of a2] (a3) {Transformer\\encoder};
+  \node[txt, right=of a3] (a4) {Transformer\\decoder};
+  \node[io, right=of a4] (a5) {English\\text};
+  \node[tok, above=0.7cm of a4] (at) {Task token:\\translate};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a4);
+  \end{tikzpicture}
+  \caption{Structure of Whisper in translation mode. The architecture is the one used for recognition, and only the task token differs.}
+  \label{fig:direct-whisper}
+  \end{figure}
+\end{itemize}
+
+\subsubsection{Speech to English Speech}
+\begin{itemize}
+  \item \textbf{\href{https://huggingface.co/facebook/seamless-m4t-v2-large}{SeamlessM4T v2}} (Meta, 2023): This is a \textbf{2.3-billion-parameter} model for speech-to-speech, speech-to-text, text-to-speech and text-to-text translation and for speech recognition. Bengali is supported both as an input and as an output language. The model is described in the \href{https://arxiv.org/abs/2308.11596}{SeamlessM4T paper}~\cite{seamlessm4t2023}.
+
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Bengali\\speech\\(101 input\\languages)};
+  \node[spc, right=of a1] (a2) {w2v-BERT 2.0\\speech encoder};
+  \node[spc, right=of a2] (a3) {Length\\adaptor};
+  \node[txt, right=of a3] (a4) {Text\\decoder};
+  \node[io, right=of a4] (a5) {English\\text};
+  \node[tok, above=0.7cm of a4] (at) {Target language =\\English};
+  \node[spc, below=0.9cm of a4] (b1) {Non-autoregressive\\text-to-unit\\decoder};
+  \node[spc, right=of b1] (b2) {Unit\\vocoder};
+  \node[io, right=of b2] (b3) {English\\speech\\(35 output\\languages)};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,b1/b2,b2/b3} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a4);
+  \draw[arr] (a4) -- (b1);
+  \end{tikzpicture}
+  \caption{Structure of SeamlessM4T v2, which uses the UnitY2 architecture. Speech-to-text translation stops after the text decoder, and speech-to-speech translation continues through the units.}
+  \label{fig:direct-seamless}
+  \end{figure}
+
+  \item \textbf{\href{https://github.com/facebookresearch/seamless_communication/blob/main/docs/expressive/README.md}{SeamlessExpressive}}\nobn{Bengali is not supported; the model is described as the expressive model of Seamless.} (Meta, 2023): This model transfers phrase-level prosody and the vocal style of the speaker~\cite{meta2023seamlessexpressive}, but it translates between English and \textbf{only five other languages} (French, German, Italian, Mandarin Chinese and Spanish).
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Source\\speech};
+  \node[spc, right=of a1] (a2) {Prosody UnitY2\\(speech to units)};
+  \node[spc, right=of a2] (a3) {PRETSSEL\\(units to speech)};
+  \node[io, right=of a3] (a4) {Target\\speech};
+  \node[tok, above=0.8cm of a2] (at) {Expressivity\\embeddings\\(rate, pauses,\\vocal style)};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+  \draw[arr] (a1.north) |- (at.west);
+  \draw[arr] (at.south) -- (a2.north);
+  \draw[arr] (at.east) -| (a3.north);
+  \end{tikzpicture}
+  \caption{Structure of SeamlessExpressive at the level of its two modules.}
+  \label{fig:direct-expressive}
+  \end{figure}
+\end{itemize}
+
+\subsection{Alignment and Delivery Detection}
+Judging whether pauses, fillers and emphasis are preserved requires locating them in time on both the source and the output. Aligners locate words, and speech activity detectors locate speech regions.
+\begin{itemize}
+  \item \textbf{\href{https://docs.pytorch.org/audio/stable/tutorials/ctc_forced_alignment_api_tutorial.html}{MMS forced aligner}} (Meta, 2023): This aligner comes from the \href{https://arxiv.org/abs/2305.13516}{Massively Multilingual Speech}~\cite{pratap2023mms} project and is available as the \texttt{MMS\_FA} pipeline of torchaudio. Bengali is romanised by the uroman tool before alignment. The gaps between word spans give the duration of pauses, and the word timings give the speaking rate.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.55cm]
+  \node[io] (a1) {Audio};
+  \node[spc, right=of a1] (a2) {wav2vec 2.0\\encoder};
+  \node[spc, right=of a2] (a3) {CTC forced\\alignment};
+  \node[io, right=of a3] (a4) {Word spans\\and scores};
+  \node[tok, above=0.7cm of a3] (at) {Romanised\\transcript};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4} \draw[arr] (\i) -- (\j);
+  \draw[arr] (at) -- (a3);
+  \end{tikzpicture}
+  \caption{Structure of the MMS forced aligner. The encoder produces frame-level character probabilities.}
+  \label{fig:align-mms}
+  \end{figure}
+  \item \textbf{\href{https://github.com/pyannote/pyannote-audio}{pyannote.audio}} (2020): This open-source PyTorch toolkit~\cite{pyannote} provides speech activity detection, speaker change detection, overlapped speech detection, speaker embeddings and a diarisation pipeline.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (a1) {Audio};
+  \node[spc, right=of a1] (a2) {Segmentation\\(speech, overlap)};
+  \node[spc, right=of a2] (a3) {Speaker\\embedding};
+  \node[spc, right=of a3] (a4) {Clustering};
+  \node[io, right=of a4] (a5) {Speaker\\turns};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of the speaker diarisation pipeline of pyannote.audio at the level of its components.}
+  \label{fig:align-pyannote}
+  \end{figure}
+\end{itemize}
+Filled pauses and other disfluencies \textbf{cannot be read from these tools directly}. They are available only if the transcript contains them, as in the IndicVoices transcription.
+
+\subsection{Audio Codec Models}
+Neural audio codecs compress a waveform into discrete tokens and reconstruct it from them, which bounds the speech quality of token-predicting systems. \textbf{None of the sources reports an evaluation on Bengali}.
+\begin{itemize}
+  \item \textbf{\href{https://huggingface.co/kyutai/mimi}{Mimi}} (Kyutai, 2024): This codec was developed for the \href{https://arxiv.org/abs/2410.00037}{Moshi}~\cite{defossez2024moshi} dialogue model. It has \textbf{about 96 million parameters} and supports real-time streaming.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (a1) {Waveform\\(24 kHz)};
+  \node[spc, right=of a1] (a2) {Convolutional\\encoder};
+  \node[spc, right=of a2] (a3) {Transformer\\encoder};
+  \node[tok, right=of a3] (a4) {Split quantiser\\(1 semantic, 7 acoustic\\codebooks)\\12.5 frames/s,\\1.1 kbit/s};
+  \node[spc, below=0.9cm of a4] (b1) {Transformer\\decoder};
+  \node[spc, left=of b1] (b2) {Convolutional\\decoder};
+  \node[io, left=of b2] (b3) {Waveform};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/b1,b1/b2,b2/b3} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of Mimi. The semantic codebook is distilled from a self-supervised speech model.}
+  \label{fig:codec-mimi}
+  \end{figure}
+
+  \item \textbf{\href{https://arxiv.org/abs/2210.13438}{EnCodec}} (Meta, 2022): This codec~\cite{defossez2022encodec} is provided in mono and stereo variants, with an optional entropy model.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (a1) {Waveform\\(24 kHz mono,\\48 kHz stereo)};
+  \node[spc, right=of a1] (a2) {Convolutional\\and LSTM\\encoder};
+  \node[spc, right=of a2] (a3) {Residual vector\\quantiser};
+  \node[spc, right=of a3] (a4) {Convolutional\\and LSTM\\decoder};
+  \node[io, right=of a4] (a5) {Waveform};
+  \node[tok, below=0.7cm of a3] (at) {Transformer\\entropy model\\(optional, up to\\40\% smaller)};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a3/at} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of EnCodec. The entropy model further compresses the quantised tokens.}
+  \label{fig:codec-encodec}
+  \end{figure}
+
+  \item \textbf{\href{https://arxiv.org/abs/2107.03312}{SoundStream}} (Google, 2021): A single model supports several bitrates through structured dropout of quantiser layers~\cite{zeghidour2021soundstream}, and it runs in real time on a smartphone processor.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (a1) {Waveform};
+  \node[spc, right=of a1] (a2) {Convolutional\\encoder};
+  \node[spc, right=of a2] (a3) {Residual vector\\quantiser};
+  \node[spc, right=of a3] (a4) {Convolutional\\decoder};
+  \node[io, right=of a4] (a5) {Waveform};
+  \node[tok, below=0.7cm of a3] (at) {Discrete tokens\\(3 to 18 kbit/s)};
+  \foreach \i/\j in {a1/a2,a2/a3,a3/a4,a4/a5,a3/at} \draw[arr] (\i) -- (\j);
+  \end{tikzpicture}
+  \caption{Structure of SoundStream. All parts are trained jointly with adversarial and reconstruction losses.}
+  \label{fig:codec-soundstream}
+  \end{figure}
+\end{itemize}
+
+\subsection{Speech Language Models}
+Speech language models treat speech as tokens, in the way a language model treats words~\cite{cui2024speechlm}, and generate text, speech or both. Only models whose documentation covers Bengali are described.
+\begin{itemize}
+  \item \textbf{\href{https://arxiv.org/abs/2604.15804}{Qwen3.5-Omni}} (Alibaba, 2026): According to its technical report~\cite{qwen2026qwen35omni}, this model accepts speech in languages that include Bengali. Its list of languages for speech output does not contain Bengali, so the model \textbf{can understand Bengali speech but cannot produce it}.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (i1) {Speech\\(74 languages)};
+  \node[spc, right=of i1] (i2) {Audio encoder\\(6.25 Hz tokens)};
+  \node[txt, right=of i2] (i3) {Thinker\\(mixture of\\experts)};
+  \node[txt, right=of i3] (i4) {Talker\\(mixture of\\experts)};
+  \node[spc, below=0.9cm of i4] (j1) {Causal ConvNet\\vocoder};
+  \node[io, left=of j1] (j2) {Speech\\(29 languages,\\7 Chinese\\dialects)};
+  \node[io, above=0.8cm of i3] (ot) {Text};
+  \node[tok, above=0.8cm of i2] (ox) {Text, image and\\video inputs};
+  \foreach \i/\j in {i1/i2,i2/i3,i3/i4,i4/j1,j1/j2,i3/ot} \draw[arr] (\i) -- (\j);
+  \draw[arr] (ox.east) -| (i3.north west);
+  \end{tikzpicture}
+  \caption{Structure of Qwen3.5-Omni. The Talker predicts residual vector quantiser tokens with a multi-token prediction module and receives the text of the Thinker, and a method called ARIA aligns text and speech units during generation.}
+  \label{fig:slm-qwen35omni}
+  \end{figure}
+
+  \item \textbf{\href{https://arxiv.org/abs/2306.12925}{AudioPaLM}} (Google, 2023): One system performs recognition, speech-to-text translation, speech-to-speech translation and synthesis while preserving the voice of the speaker~\cite{rubenstein2023audiopalm}. In its FLEURS evaluation, Bengali belongs to the languages for which only recognition data were seen in training, so \textbf{Bengali-to-English translation is a zero-shot case}.
+
+  \begin{figure}[H]
+  \centering
+  \small
+  \begin{tikzpicture}[node distance=0.45cm]
+  \node[io] (s1) {Speech};
+  \node[spc, right=of s1] (s2) {Speech encoder\\and clustering};
+  \node[txt, right=of s2] (d) {Decoder-only\\Transformer};
+  \node[spc, right=of d] (o1) {Audio token\\decoder};
+  \node[io, right=of o1] (o2) {Speech};
+  \node[io, above=0.8cm of d] (ot) {Text};
+  \node[io, below=0.8cm of s2] (t1) {Text with\\task prefix};
+  \foreach \i/\j in {s1/s2,s2/d,d/o1,o1/o2,d/ot} \draw[arr] (\i) -- (\j);
+  \draw[arr] (t1.east) -| (d.south);
+  \end{tikzpicture}
+  \caption{Structure of AudioPaLM. The Transformer is initialised from a text language model, and its vocabulary is extended by the audio tokens.}
+  \label{fig:slm-audiopalm}
+  \end{figure}
+\end{itemize}
+\textbf{Neither model documents Bengali speech output}.

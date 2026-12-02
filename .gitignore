@@ -2,3 +2,20 @@
 CLAUDE.md
 EVALUATION.md
 DATASET_FORMAT.md
+
+# LaTeX build files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.xdv
+
+# Google Drive sync leftovers
+*-SAVE-ERROR

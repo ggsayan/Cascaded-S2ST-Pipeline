@@ -1,0 +1,94 @@
+%=====================================================================
+\section{Evaluation}
+%=====================================================================
+
+\subsection{Setup}
+
+The test set consists of \textbf{300 clips (a total of 39.9 minutes, 3 to 20 seconds each)}, one clip per source recording, sampled from the Bengali split of the IndicVoices-ST~\cite{indicvoices-st} portion of BhasaAnuvaad~\cite{jain2024bhasaanuvaad}, which pairs expressive Bengali speech with a transcript and an English translation.
+
+Three systems are compared. \textbf{Cascade (marked)} is the pipeline described in this report, and \textbf{Cascade (clean)} is the same pipeline with the clean transcript translated instead of the pause-marked one. \textbf{SeamlessM4T v2}~\cite{seamless2023expressive} is a direct speech-to-speech translation model that speaks in a fixed default voice and serves as the baseline.
+
+The metrics are grouped into three aspects: meaning, speech quality and expressivity, and pauses. Most metrics compare the synthesized English speech with the Bengali source speech, with the English reference translation, or with both.
+
+\subsection{Meaning}
+
+These metrics measure how faithfully the meaning of the source is conveyed:
+\begin{itemize}[nosep]
+  \item \textbf{ASR-BLEU} measures how closely the words of the output speech, once transcribed, match the reference translation~\cite{papineni2002bleu}. The output speech is transcribed with \model{whisper-large-v3}~\cite{radford2023whisper}, and the score is computed with \model{sacreBLEU}~\cite{post2018sacrebleu}.
+  \item \textbf{ASR-chrF++} measures the same match at the level of characters and words, so that it is more tolerant of small differences in wording~\cite{popovic2017chrfpp}. It uses the same transcripts and is also computed with \model{sacreBLEU}.
+  \item \textbf{BLASER 2.0} estimates translation quality directly from the speech, without transcription~\cite{seamless2023m4t}. The reference-based variant (ref) also uses the reference translation, while the quality-estimation variant (QE) uses only the source and output speech. Both compare \model{SONAR} speech and text embeddings~\cite{duquenne2023sonar}.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l cccc@{}}
+\toprule
+\textbf{System} & \shortstack{\textbf{ASR-BLEU}\\{\footnotesize 0-100}} & \shortstack{\textbf{ASR-chrF++}\\{\footnotesize 0-100}} & \shortstack{\textbf{BLASER (ref)}\\{\footnotesize $\approx$1-5}} & \shortstack{\textbf{BLASER (QE)}\\{\footnotesize $\approx$1-5}} \\
+\midrule
+Cascade (marked) & 32.10 & 54.03 & 3.674 & \textbf{3.861} \\
+Cascade (clean) & \textbf{34.49} & \textbf{55.09} & \textbf{3.698} & 3.852 \\
+SeamlessM4T v2 & 20.21 & 41.10 & 3.541 & 3.773 \\
+\bottomrule
+\end{tabular}
+\caption{Meaning scores of the systems.}
+\label{tab:results-meaning}
+\end{table}
+
+Both cascade variants \textbf{convey the meaning of the source better} than SeamlessM4T v2 on all four metrics. Pause marking lowers ASR-BLEU by \textbf{2.4 points}, which is a significant difference, while ASR-chrF++ and both BLASER variants show \textbf{no significant change}. The markers therefore appear to \textbf{alter the wording of the translation rather than its meaning}.
+
+\subsection{Speech Quality and Expressivity}
+
+Three metrics assess the output speech beyond its meaning:
+\begin{itemize}[nosep]
+  \item \textbf{UTMOSv2} predicts how natural a listener would rate the output speech~\cite{baba2024utmosv2}. The released \model{UTMOSv2} naturalness predictor is used.
+  \item \textbf{Speaker similarity} measures how closely the voice of the output speech resembles that of the source speaker~\cite{seamless2023expressive}. It is the cosine similarity between speaker embeddings from a \model{WavLM-Large}~\cite{chen2022wavlm} speaker verification model with an \model{ECAPA-TDNN}~\cite{desplanques2020ecapa} head.
+  \item \textbf{AutoPCP} predicts how similar the prosody of the output speech is to that of the source, in rhythm, emphasis and intonation~\cite{seamless2023expressive}. The \model{AutoPCP-multilingual-v2} model is used.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l ccc@{}}
+\toprule
+\textbf{System} & \shortstack{\textbf{UTMOSv2}$^\dagger$\\{\footnotesize 1-5}} & \shortstack{\textbf{Speaker similarity}$^\ddagger$\\{\footnotesize $-1$ to 1}} & \shortstack{\textbf{AutoPCP}$^\S$\\{\footnotesize $\approx$1-4}} \\
+\midrule
+Cascade (marked) & 2.710 & \textbf{0.582} & \textbf{2.892} \\
+Cascade (clean) & 2.761 & 0.578 & 2.861 \\
+SeamlessM4T v2 & \textbf{3.234} & 0.010 & 2.005 \\
+\bottomrule
+\end{tabular}
+\caption{Speech quality and expressivity scores of the systems. Reference values: $^\dagger$~source speech 2.021; $^\ddagger$~same speaker 0.697, different speakers 0.189; $^\S$~output against an unrelated clip 1.859-2.025.}
+\label{tab:results-quality}
+\end{table}
+
+SeamlessM4T v2 receives the \textbf{highest naturalness score} because it speaks in a \textbf{clean studio voice}, whereas the cascade \textbf{copies the voice and the recording conditions of the source}, which itself scores only 2.021. The speaker similarity of the cascade lies close to the same-speaker reference, while that of SeamlessM4T v2 lies below the different-speaker reference, so \textbf{only the cascade keeps the speaker's voice}. The large AutoPCP lead of the cascade partly reflects \textbf{this voice match rather than prosody alone}, and pause marking gives \textbf{no significant AutoPCP change}.
+
+\subsection{Pauses}
+
+The following metrics measure whether the pauses of the source speech, of at least \textbf{0.20\,s}, reappear at the corresponding places in the output speech, regardless of differences in word order~\cite{seamless2023expressive}. The words of the source speech (from its reference transcript) and of the output speech (from its \model{whisper-large-v3} transcript) are located in time with the same forced aligner as in the pipeline, the gaps between them are confirmed as silence with \model{Silero VAD}~\cite{silero-vad}, and the source and output words are matched with \model{awesome-align}~\cite{dou2021awesomealign}. The metrics are as follows:
+\begin{itemize}[nosep]
+  \item \textbf{Pause score} measures how well the output pauses agree with the source pauses in position and duration.
+  \item \textbf{Recall} is the share of source pauses that the output reproduces.
+  \item \textbf{Precision} is the share of output pauses that correspond to a source pause.
+  \item \textbf{Pause F1} combines recall and precision into a single score.
+  \item \textbf{Pauses per clip} is the average number of pauses in the output speech; a value closer to that of the source speech is better.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l ccccc@{}}
+\toprule
+\textbf{System} & \shortstack{\textbf{Pause score}\\{\footnotesize 0-1}} & \shortstack{\textbf{Recall}\\{\footnotesize 0-1}} & \shortstack{\textbf{Precision}\\{\footnotesize 0-1}} & \shortstack{\textbf{Pause F1}\\{\footnotesize 0-1}} & \shortstack{\textbf{Pauses per clip}$^\dagger$\\{\footnotesize count}} \\
+\midrule
+Cascade (marked) & \textbf{0.383} & \textbf{0.304} & \textbf{0.548} & \textbf{0.391} & 1.32 \\
+Cascade (clean) & 0.348 & 0.255 & 0.523 & 0.343 & 1.29 \\
+SeamlessM4T v2 & 0.212 & 0.047 & 0.492 & 0.086 & 0.14 \\
+\bottomrule
+\end{tabular}
+\caption{Pause preservation scores of the systems. Reference value: $^\dagger$~source speech 2.40.}
+\label{tab:results-pauses}
+\end{table}
+
+pause marking \textbf{improves pause preservation}, but \textbf{scores remain close to those of randomly placed pauses}. With the markers, the translation carries \textbf{61\%} of the source pauses as punctuation, compared with 25\% without them, but the TTS realizes \textbf{fewer than half} of the marked punctuation, so \textbf{the audible effect is small}. SeamlessM4T v2 \textbf{almost never pauses}.

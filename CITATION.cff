@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use this code or the reports, please cite them as below."
+title: "Cascaded Bengali-to-English Speech Translation Pipeline"
+abstract: >-
+  A cascaded pipeline that translates Bengali speech into English speech in the
+  original speaker's voice, preserving pauses through forced alignment and
+  pause-marked translation, with an evaluation against SeamlessM4T v2.
+authors:
+  - family-names: Gupta
+    given-names: Sayan
+type: software
+license:
+  - MIT
+  - CC-BY-4.0
+keywords:
+  - speech-to-speech translation
+  - Bengali
+  - voice cloning
+  - prosody

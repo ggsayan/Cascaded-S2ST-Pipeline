@@ -1,0 +1,65 @@
+% !TeX program = xelatex
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,setspace,float,amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue,pdftitle={Bengali-to-English Speech-to-Speech Translation: A Survey},pdfauthor={Sayan Gupta}]{hyperref}
+\onehalfspacing
+\setlength{\parskip}{1em}\setlength{\parindent}{0pt}
+\usepackage{fontspec}
+\newfontfamily\bengalifont[Script=Bengali]{Nirmala UI}
+\interfootnotelinepenalty=10000
+\emergencystretch=2em
+\newenvironment{params}{\begin{list}{}{\setlength{\labelwidth}{5em}\setlength{\leftmargin}{6em}\setlength{\labelsep}{0.6em}\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{0pt}\renewcommand{\makelabel}[1]{\hfil##1\ $=$}}}{\end{list}}
+\newcommand{\nobn}[1]{{\renewcommand{\thefootnote}{*}\footnote{#1}}}
+
+\newcommand{\university}{Jadavpur University}
+\newcommand{\department}{Department of Computer Science and Engineering}
+\newcommand{\supervisor}{Prof. Sivaji Bandyopadhyay}
+\newcommand{\coverdate}{\today}
+
+\begin{document}
+\pagenumbering{roman}
+\begin{titlepage}
+\centering
+\vspace*{4cm}
+
+{\LARGE\bfseries Bengali-to-English Speech-to-Speech Translation: A Survey\par}
+\vspace{3cm}
+
+{\Large
+Name: Sayan Gupta\par
+Roll No.: 002310501058\par
+Year: UG-IV\par
+Supervisor: \supervisor\par
+\department,\par
+\university\par
+
+}
+\vfill
+\coverdate\par
+\end{titlepage}
+
+\clearpage
+{\setlength{\parskip}{0pt}\singlespacing\tableofcontents}
+
+\clearpage
+\pagenumbering{arabic}
+\input{sections/1-background}
+\clearpage
+\input{sections/2-datasets}
+\clearpage
+\input{sections/3-models}
+\clearpage
+\input{sections/4-evaluation-metrics}
+\clearpage
+\input{sections/5-discussion}
+\clearpage
+\input{sections/6-conclusion}
+
+\clearpage
+\bibliographystyle{ieeetr-etal}
+\addcontentsline{toc}{section}{References}
+\bibliography{references}
+\end{document}

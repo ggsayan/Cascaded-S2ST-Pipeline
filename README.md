@@ -13,3 +13,7 @@ Code, results and report for a cascaded pipeline that translates Bengali speech 
 | Speech synthesis | [multimodalart/higgs-audio-v3-tts-4b-transformers](https://huggingface.co/multimodalart/higgs-audio-v3-tts-4b-transformers) |
 
 The models are downloaded from Hugging Face at run time and are not included here.
+
+## License
+
+The code is under the MIT License and the reports under CC BY 4.0. Third-party audio, models and datasets keep their own terms. See [LICENSE](LICENSE); to cite this work, see [CITATION.cff](CITATION.cff).
