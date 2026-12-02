@@ -20,7 +20,7 @@ The test set (300 Bengali clips from IndicVoices-ST), the cascade's two outputs 
 
 The text side of the data is in [results/datasets/](results/datasets/), without audio: the test set's transcripts and references (`testset/`), the SeamlessM4T v2 outputs (`seamless/`), and the cascade's outputs (`batch_ivst02/cascade/`) with its per-stage files (`batch_ivst02/`: transcription, word alignment, pause and prosody marking, translation, synthesis). Adding the audio from the Hugging Face dataset into an `audio/` folder of each restores the full input of the evaluation notebooks; the file names match.
 
-The evaluation results are in [results/evaluation/](results/evaluation/): one folder per metric (ASR-BLEU and chrF++, BLASER 2.0, UTMOSv2, speaker similarity, AutoPCP, pause preservation), each with per-clip scores (`references.jsonl`), corpus scores and settings (`manifest.json`) and a summary of the findings (`FINDINGS.md`).
+The evaluation results are in [results/evaluation/](results/evaluation/): one folder per metric (ASR-BLEU and chrF++, BLASER 2.0, UTMOSv2, speaker similarity, AutoPCP, pause preservation), each with per-clip scores (`references.jsonl`) and corpus scores and settings (`manifest.json`).
 
 ## License
 
