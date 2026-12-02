@@ -1,0 +1,239 @@
+{
+  "kind": "evaluation",
+  "name": "eval_pause",
+  "metric": "pause",
+  "created_at": "2026-11-29T05:52:24+00:00",
+  "testset": "indicvoices_st_bengali",
+  "systems": {
+    "cascade_clean": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade: ASR, translation of the clean transcript, voice-cloned TTS",
+      "scores": {
+        "pause_score": 0.3483,
+        "pause_recall": 0.2553,
+        "pause_precision": 0.523,
+        "pause_f1": 0.3431,
+        "position_score": 0.4175,
+        "duration_score": 0.3992,
+        "pause_score_micro": 0.284,
+        "pause_score_clips_with_source_pauses": 0.253,
+        "pauses_per_clip": 1.29,
+        "count_spearman": 0.4498,
+        "ratio_spearman": 0.2812
+      },
+      "missing_clips": []
+    },
+    "cascade_marked": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade with pause markers: ASR, pause marking, translation of the pause-marked transcript, voice-cloned TTS",
+      "scores": {
+        "pause_score": 0.3832,
+        "pause_recall": 0.3036,
+        "pause_precision": 0.5476,
+        "pause_f1": 0.3906,
+        "position_score": 0.4585,
+        "duration_score": 0.4264,
+        "pause_score_micro": 0.3209,
+        "pause_score_clips_with_source_pauses": 0.3043,
+        "pauses_per_clip": 1.32,
+        "count_spearman": 0.458,
+        "ratio_spearman": 0.2697
+      },
+      "missing_clips": []
+    },
+    "seamless_m4t_v2": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/seamless-run-ivst02/seamless",
+      "description": "SeamlessM4T v2 (large): direct speech-to-speech translation, default voice",
+      "scores": {
+        "pause_score": 0.2115,
+        "pause_recall": 0.0471,
+        "pause_precision": 0.4924,
+        "pause_f1": 0.086,
+        "position_score": 0.2249,
+        "duration_score": 0.2243,
+        "pause_score_micro": 0.0374,
+        "pause_score_clips_with_source_pauses": 0.0471,
+        "pauses_per_clip": 0.1367,
+        "count_spearman": -0.0351,
+        "ratio_spearman": -0.0721
+      },
+      "missing_clips": []
+    }
+  },
+  "reference": {
+    "scores": {
+      "floor_cascade_clean": 0.3367,
+      "floor_cascade_marked": 0.3621,
+      "floor_seamless_m4t_v2": 0.209,
+      "source_pauses_per_clip": 2.4033
+    },
+    "method": {
+      "floor_<system>": "output pauses moved to random gaps between its words, mean of 100 shuffles (seed 0)",
+      "source_pauses_per_clip": "mean number of source pauses"
+    }
+  },
+  "checks": {
+    "source_vs_itself": "1 on every clip",
+    "source_not_aligned": {},
+    "outputs_not_aligned": {
+      "cascade_clean": [],
+      "cascade_marked": [],
+      "seamless_m4t_v2": []
+    },
+    "clips_with_source_pauses": 243,
+    "differences": {
+      "cascade_clean - cascade_marked": {
+        "mean": -0.0349,
+        "ci95": [
+          -0.0686,
+          -0.0013
+        ],
+        "wins": 84,
+        "losses": 121,
+        "ties": 95
+      },
+      "cascade_clean - seamless_m4t_v2": {
+        "mean": 0.1368,
+        "ci95": [
+          0.1001,
+          0.1734
+        ],
+        "wins": 148,
+        "losses": 29,
+        "ties": 123
+      },
+      "cascade_marked - seamless_m4t_v2": {
+        "mean": 0.1717,
+        "ci95": [
+          0.1293,
+          0.2125
+        ],
+        "wins": 159,
+        "losses": 25,
+        "ties": 116
+      }
+    },
+    "by_threshold": {
+      "cascade_clean": {
+        "0.1": 0.3324,
+        "0.2": 0.3483,
+        "0.3": 0.3908
+      },
+      "cascade_marked": {
+        "0.1": 0.3639,
+        "0.2": 0.3832,
+        "0.3": 0.4088
+      },
+      "seamless_m4t_v2": {
+        "0.1": 0.203,
+        "0.2": 0.2115,
+        "0.3": 0.3122
+      }
+    },
+    "robustness": {
+      "without_also_without": {
+        "cascade_clean": 0.3516,
+        "cascade_marked": 0.3876,
+        "seamless_m4t_v2": 0.2124
+      },
+      "without_poorly_aligned": {
+        "cascade_clean": 0.3564,
+        "cascade_marked": 0.3828,
+        "seamless_m4t_v2": 0.2062
+      },
+      "poorly_aligned_clips": [
+        "ivst_bn_0006",
+        "ivst_bn_0010",
+        "ivst_bn_0016",
+        "ivst_bn_0024",
+        "ivst_bn_0029",
+        "ivst_bn_0043",
+        "ivst_bn_0080",
+        "ivst_bn_0081",
+        "ivst_bn_0086",
+        "ivst_bn_0089",
+        "ivst_bn_0093",
+        "ivst_bn_0099",
+        "ivst_bn_0100",
+        "ivst_bn_0107",
+        "ivst_bn_0125",
+        "ivst_bn_0140",
+        "ivst_bn_0144",
+        "ivst_bn_0151",
+        "ivst_bn_0158",
+        "ivst_bn_0167",
+        "ivst_bn_0177",
+        "ivst_bn_0182",
+        "ivst_bn_0185",
+        "ivst_bn_0186",
+        "ivst_bn_0194",
+        "ivst_bn_0199",
+        "ivst_bn_0203",
+        "ivst_bn_0204",
+        "ivst_bn_0205",
+        "ivst_bn_0219",
+        "ivst_bn_0233",
+        "ivst_bn_0246",
+        "ivst_bn_0250",
+        "ivst_bn_0254",
+        "ivst_bn_0255",
+        "ivst_bn_0257",
+        "ivst_bn_0275",
+        "ivst_bn_0284",
+        "ivst_bn_0287"
+      ]
+    },
+    "where_pauses_are_lost": {
+      "cascade_clean": {
+        "source_pauses": 721,
+        "marked": 0.9889,
+        "in_translation": 0.245,
+        "in_speech": 0.3328
+      },
+      "cascade_marked": {
+        "source_pauses": 721,
+        "marked": 0.9889,
+        "in_translation": 0.6059,
+        "in_speech": 0.3807
+      }
+    }
+  },
+  "settings": {
+    "min_pause_s": 0.2,
+    "thresholds_s": [
+      0.1,
+      0.2,
+      0.3
+    ],
+    "code": "stopes local_prosody (Utterance, align_pauses, aggregate_pause_alignment_statistics), commit a4e75e8cb5b8eed629ac0056f301d32d8f194db2",
+    "forced_aligner": "torchaudio MMS_FA (uroman-romanized words)",
+    "transcripts": {
+      "source": "test set bn_transcript",
+      "systems": "Whisper transcripts of eval_asr_bleu (/kaggle/input/datasets/sayangupta001/eval-asr-bleu)"
+    },
+    "vad": "Silero VAD, stopes' copy (https://dl.fbaipublicfiles.com/speech_expressivity_evaluation/silero_vad.jit), window 512 samples",
+    "word_aligner": "aneuraz/awesome-align-with-co with stopes' AwesomeAlignWrapper (force_align_single_pair), weak weight 0.1",
+    "pause_score": "per clip: stopes wmean_joint_score (position x duration, weighted by pause duration; 1 if no pause on either side); corpus: mean over clips",
+    "pause_recall_precision": "per clip: mean joint score of the source / output pauses; corpus: mean over clips that have such pauses",
+    "floor": "output pauses moved to random gaps between its words, mean of 100 shuffles (seed 0)",
+    "bootstrap": "10000 paired resamples of clips (seed 0)",
+    "low_confidence": 0.5,
+    "also_without": [
+      "ivst_bn_0043",
+      "ivst_bn_0125",
+      "ivst_bn_0185",
+      "ivst_bn_0203",
+      "ivst_bn_0245",
+      "ivst_bn_0275"
+    ]
+  },
+  "environment": {
+    "gpu": "Tesla T4",
+    "torch": "2.11.0+cu130",
+    "torchaudio": "2.11.0+cu130",
+    "transformers": "5.20.2",
+    "uroman": "1.3.1.1",
+    "num2words": "0.5.14",
+    "scipy": "1.16.3"
+  }
+}

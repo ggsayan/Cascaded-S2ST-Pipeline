@@ -1,0 +1,13 @@
+{
+  "kind": "testset",
+  "name": "indicvoices_st_bengali",
+  "created_at": "2026-11-27T09:12:21+00:00",
+  "audio_sample_rate_hz": {
+    "source": 16000
+  },
+  "source": {
+    "dataset": "ai4bharat/IndicVoices-ST",
+    "subset": "Indic-En/ben (train)",
+    "parquet_file": "train-00000-of-00002.parquet"
+  }
+}

@@ -3,15 +3,17 @@ Copyright (c) 2026 Sayan Gupta
 This repository is licensed in parts:
 
 1. Code (notebooks/ and any other source code) is licensed under the MIT License, below.
-2. Reports (reports/, including their LaTeX sources, figures and PDFs) are licensed under the
+2. Reports (reports/, including their LaTeX sources, figures and PDFs) and evaluation results
+   (results/evaluation/) are licensed under the
    Creative Commons Attribution 4.0 International License (CC BY 4.0):
    https://creativecommons.org/licenses/by/4.0/
    You may share and adapt them for any purpose, provided you give appropriate credit to
    the author, link to the license and indicate if changes were made. See CITATION.cff
    for how to cite this work.
 3. Third-party material is not covered by this license and remains the property of its
-   owners. This includes the audio clips in input/, results/sample/ and
-   reports/pipeline/example/, and the models and datasets the code downloads at run time.
+   owners. This includes the audio clips in results/sample/ and reports/pipeline/example/,
+   the IndicVoices-ST transcripts and reference translations in results/datasets/testset/
+   (by AI4Bharat), and the models and datasets the code downloads at run time.
 
 --------------------------------------------------------------------------------
 

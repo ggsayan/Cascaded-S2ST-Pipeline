@@ -1,0 +1,66 @@
+{
+  "kind": "evaluation",
+  "name": "eval_asr_bleu",
+  "metric": "asr_bleu",
+  "created_at": "2026-11-28T13:57:17+00:00",
+  "testset": "indicvoices_st_bengali",
+  "systems": {
+    "cascade_clean": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade: ASR, translation of the clean transcript, voice-cloned TTS",
+      "scores": {
+        "asr_bleu": 34.49,
+        "asr_chrfpp": 55.09,
+        "mt_bleu": 35.87,
+        "mt_chrfpp": 56.57
+      },
+      "missing_clips": []
+    },
+    "cascade_marked": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade with pause markers: ASR, pause marking, translation of the pause-marked transcript, voice-cloned TTS",
+      "scores": {
+        "asr_bleu": 32.1,
+        "asr_chrfpp": 54.03,
+        "mt_bleu": 33.55,
+        "mt_chrfpp": 55.91
+      },
+      "missing_clips": []
+    },
+    "seamless_m4t_v2": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/seamless-run-ivst02/seamless",
+      "description": "SeamlessM4T v2 (large): direct speech-to-speech translation, default voice",
+      "scores": {
+        "asr_bleu": 20.21,
+        "asr_chrfpp": 41.1,
+        "mt_bleu": 20.49,
+        "mt_chrfpp": 41.45
+      },
+      "missing_clips": []
+    }
+  },
+  "settings": {
+    "asr": {
+      "model": "whisper large-v3",
+      "options": {
+        "language": "en",
+        "task": "transcribe",
+        "temperature": 0.0,
+        "condition_on_previous_text": false
+      }
+    },
+    "normalizer": "whisper EnglishTextNormalizer",
+    "bleu": {
+      "signature": "nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.4.3"
+    },
+    "chrfpp": {
+      "signature": "nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.4.3"
+    }
+  },
+  "environment": {
+    "gpu": "Tesla T4",
+    "torch": "2.11.0+cu130",
+    "openai-whisper": "20250625",
+    "sacrebleu": "2.4.3"
+  }
+}

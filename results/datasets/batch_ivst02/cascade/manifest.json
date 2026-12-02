@@ -1,0 +1,60 @@
+{
+  "kind": "system_output",
+  "name": "cascade",
+  "created_at": "2026-11-28T07:21:50+00:00",
+  "testset": "indicvoices_st_bengali",
+  "audio_sample_rate_hz": {
+    "translated_clean": 24000,
+    "translated_marked": 24000
+  },
+  "systems": {
+    "cascade_clean": {
+      "audio": "audio_id_translated_clean",
+      "text": "en_translation_clean",
+      "description": "Cascade: ASR, translation of the clean transcript, voice-cloned TTS"
+    },
+    "cascade_marked": {
+      "audio": "audio_id_translated_marked",
+      "text": "en_translation_marked",
+      "description": "Cascade with pause markers: ASR, pause marking, translation of the pause-marked transcript, voice-cloned TTS"
+    }
+  },
+  "settings": {
+    "transcription": {
+      "model": "bodhan-ai/indic-transcribe-core",
+      "revision": "e083ab7dfeeddcb5c0b4a2d7df53f53e7b0f1537"
+    },
+    "alignment": {
+      "model": "torchaudio MMS_FA"
+    },
+    "marking": {
+      "short_tok": ",",
+      "long_tok": "।",
+      "short_th": 0.2,
+      "long_th": 0.5,
+      "mark_edges": false,
+      "emph_z": 0.8,
+      "frame": 0.025,
+      "hop": 0.01,
+      "drag_z": 1.0,
+      "min_chars": 2,
+      "loud_mark": "",
+      "soft_mark": "",
+      "drag_mark": ""
+    },
+    "translation": {
+      "model": "bodhan-ai/indic-translate",
+      "revision": "2dc0f1d00fc3b5f84a93052b0c55a415bfd3adb9",
+      "prompt": "Translate the following text into {target_language}:\n\n{text}",
+      "max_new_tokens": 512
+    },
+    "synthesis": {
+      "model": "multimodalart/higgs-audio-v3-tts-4b-transformers",
+      "revision": "30f01593ee6a12efa586c92455afe4b76e45095d",
+      "temperature": 0.8,
+      "top_k": 50,
+      "seed": 0,
+      "sample_rate": 24000
+    }
+  }
+}

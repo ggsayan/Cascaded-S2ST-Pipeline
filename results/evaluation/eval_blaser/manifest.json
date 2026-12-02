@@ -1,0 +1,55 @@
+{
+  "kind": "evaluation",
+  "name": "eval_blaser",
+  "metric": "blaser",
+  "created_at": "2026-11-28T14:53:08+00:00",
+  "testset": "indicvoices_st_bengali",
+  "systems": {
+    "cascade_clean": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade: ASR, translation of the clean transcript, voice-cloned TTS",
+      "scores": {
+        "blaser_ref": 3.698,
+        "blaser_qe": 3.852
+      },
+      "missing_clips": []
+    },
+    "cascade_marked": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/pipeline-run-ivst02/batch_ivst02/cascade",
+      "description": "Cascade with pause markers: ASR, pause marking, translation of the pause-marked transcript, voice-cloned TTS",
+      "scores": {
+        "blaser_ref": 3.674,
+        "blaser_qe": 3.861
+      },
+      "missing_clips": []
+    },
+    "seamless_m4t_v2": {
+      "dataset": "/kaggle/input/datasets/sayangupta001/seamless-run-ivst02/seamless",
+      "description": "SeamlessM4T v2 (large): direct speech-to-speech translation, default voice",
+      "scores": {
+        "blaser_ref": 3.541,
+        "blaser_qe": 3.773
+      },
+      "missing_clips": []
+    }
+  },
+  "settings": {
+    "models": [
+      "blaser_2_0_ref",
+      "blaser_2_0_qe"
+    ],
+    "source": "speech, sonar_speech_encoder_ben",
+    "translation": "speech, sonar_speech_encoder_eng",
+    "reference": "text, text_sonar_basic_encoder (eng_Latn)",
+    "corpus_score": "mean of the clip scores"
+  },
+  "environment": {
+    "gpu": "Tesla T4",
+    "python": "3.12.3",
+    "torch": "2.6.0",
+    "torchaudio": "2.6.0",
+    "sonar-space": "0.5.0",
+    "fairseq2": "0.5.2",
+    "fairseq2n": "0.5.2+cu124"
+  }
+}
