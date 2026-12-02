@@ -17,3 +17,7 @@ keywords:
   - Bengali
   - voice cloning
   - prosody
+identifiers:
+  - type: url
+    value: "https://huggingface.co/datasets/BlandBit/bengali-english-s2st-eval"
+    description: "Evaluation audio, transcripts and translations (Hugging Face dataset)"
