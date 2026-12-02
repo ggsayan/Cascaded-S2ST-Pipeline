@@ -18,7 +18,9 @@ The models are downloaded from Hugging Face at run time and are not included her
 
 The test set (300 Bengali clips from IndicVoices-ST), the cascade's two outputs and the SeamlessM4T v2 baseline's outputs are published as a gated Hugging Face dataset: [BlandBit/bengali-english-s2st-eval](https://huggingface.co/datasets/BlandBit/bengali-english-s2st-eval). It is for non-commercial research only.
 
-The text side of the data is in [results/datasets/](results/datasets/), without audio: the test set's transcripts and references (`testset/`), the SeamlessM4T v2 outputs (`seamless/`), and the cascade's outputs (`batch_ivst02/cascade/`) with its per-stage files (`batch_ivst02/`: transcription, word alignment, pause and prosody marking, translation, synthesis). Adding the audio from the Hugging Face dataset into an `audio/` folder of each restores the full input of the evaluation notebooks; the file names match.
+The generator notebooks write, and the evaluation notebooks read, this dataset's layout directly: one folder per config with `metadata.jsonl` and `audio/`. The evaluation notebooks download the configs they need at run time.
+
+The text side of the data is also in [results/datasets/](results/datasets/), without audio, in the format the notebooks used before: the test set's transcripts and references (`testset/`), the SeamlessM4T v2 outputs (`seamless/`), and the cascade's outputs (`batch_ivst02/cascade/`) with its per-stage files (`batch_ivst02/`: transcription, word alignment, pause and prosody marking, translation, synthesis).
 
 The evaluation results are in [results/evaluation/](results/evaluation/): one folder per metric (ASR-BLEU and chrF++, BLASER 2.0, UTMOSv2, speaker similarity, AutoPCP, pause preservation), each with per-clip scores (`references.jsonl`) and corpus scores and settings (`manifest.json`).
 
