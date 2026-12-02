@@ -19,3 +19,6 @@ DATASET_FORMAT.md
 
 # Google Drive sync leftovers
 *-SAVE-ERROR
+
+# Copyrighted audio of the report's worked example (kept locally, never committed)
+reports/pipeline/example/**/*.wav

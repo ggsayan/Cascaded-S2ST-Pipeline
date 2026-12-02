@@ -11,8 +11,8 @@ This repository is licensed in parts:
    the author, link to the license and indicate if changes were made. See CITATION.cff
    for how to cite this work.
 3. Third-party material is not covered by this license and remains the property of its
-   owners. This includes the audio clips in results/sample/ and reports/pipeline/example/,
-   the IndicVoices-ST transcripts and reference translations in results/datasets/testset/
+   owners. This includes the audio clips in results/sample/, the transcripts of the report's
+   example clip in reports/pipeline/example/ (its audio is not included), the IndicVoices-ST transcripts and reference translations in results/datasets/testset/
    (by AI4Bharat), and the models and datasets the code downloads at run time.
 
 --------------------------------------------------------------------------------
