@@ -105,7 +105,7 @@ Each evaluator writes one folder:
 
 ## License and Citation
 
-- **Code:** MIT License.
+- **Code:** Apache 2.0 License.
 - **Reports and evaluation results:** CC BY 4.0.
 - **Third-party material:** audio, models and datasets keep their own terms.
 
